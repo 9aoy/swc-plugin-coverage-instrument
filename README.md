@@ -76,6 +76,8 @@ let visitor = swc_coverage_instrument::create_coverage_instrumentation_visitor(
 let fold = as_folder(visitor);
 ```
 
+For compact output, call `visitor.with_compact_json_context(program, unresolved_mark)` with the resolved program and the compiler’s unresolved mark. This keeps compact coverage metadata readable when the input references the global `JSON`.
+
 # Building / Testing
 
 This package runs istanbuljs' fixture tests against SWC with its wasm plugin & custom transform both. `spec` contains set of the fixtures & unit test to run it, as well as supplimental packages to interop between instrumentation visitor to node.js runtime. `swc-coverage-instrument-wasm` exposes `FileCoverageInterop` allows to consume `FileCoverage` struct inside of js, and `swc-coverage-custom-transform` is an example implementation to run `before_custom_pass` with `swc-coverage-instrument` visitor.

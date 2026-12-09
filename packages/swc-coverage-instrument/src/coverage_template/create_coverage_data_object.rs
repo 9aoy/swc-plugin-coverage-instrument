@@ -5,7 +5,7 @@ use std::{
 
 use istanbul_oxide::{Branch, FileCoverage, Range};
 use swc_core::{
-    common::{util::take::Take, DUMMY_SP},
+    common::{util::take::Take, SyntaxContext, DUMMY_SP},
     ecma::ast::*,
 };
 
@@ -214,10 +214,11 @@ impl serde::Serialize for CoverageLiteral<'_> {
     }
 }
 
-pub(crate) fn compact_coverage_data(object: &mut Expr) {
+pub(crate) fn compact_coverage_data(object: &mut Expr, json_context: SyntaxContext) {
     let Expr::Object(object) = object else {
         unreachable!()
     };
+    let json = Ident::new("JSON".into(), DUMMY_SP, json_context);
     for property in &mut object.props {
         let PropOrSpread::Prop(property) = property else {
             continue;
@@ -228,11 +229,12 @@ pub(crate) fn compact_coverage_data(object: &mut Expr) {
         if !matches!(&*property.value, Expr::Object(value) if !value.props.is_empty()) {
             continue;
         }
-        let json = serde_json::to_string(&CoverageLiteral(&property.value))
+        let serialized = serde_json::to_string(&CoverageLiteral(&property.value))
             .expect("generated coverage properties must contain only JSON literals");
-        let literal = Expr::Lit(Lit::Str(Str::from(json)));
-        property.value =
-            Box::new(swc_core::quote!("JSON.parse($data)" as Expr, data: Expr = literal));
+        let literal = Expr::Lit(Lit::Str(Str::from(serialized)));
+        property.value = Box::new(
+            swc_core::quote!("$json.parse($data)" as Expr, json: Ident = json.clone(), data: Expr = literal),
+        );
     }
 }
 
