@@ -11,6 +11,17 @@ instrumentSync(`console.log('boo')`, "anon");
 const tryDescribe = process.env.SWC_TRANSFORM_CUSTOM ? describe.skip : describe;
 
 describe("compact coverage data", () => {
+  it("can read compact metadata when the module uses global JSON", () => {
+    const code =
+      "function parse(JSON) { return JSON.parse('42'); } parse(JSON);";
+    const file = "global-json.js";
+    const initial = readInitialCoverage(instrumentSync(code, file).code);
+    assert.isOk(initial);
+    const compact = instrumentSync(code, file, undefined, { compact: true });
+    assert.deepEqual(readInitialCoverage(compact.code), initial);
+    assert.equal(runInNewContext(compact.code), 42);
+  });
+
   it("preserves initial coverage, runtime counters and function source", () => {
     const code = `
       const JSON = null;
